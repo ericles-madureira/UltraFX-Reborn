@@ -1,5 +1,12 @@
 # UltraFX Reborn
 
+![Version](https://img.shields.io/badge/version-2.8-blue)
+![Platform](<https://img.shields.io/badge/platform-Windows%20x64%20(PE32%2B)-lightgrey>)
+![Standard](https://img.shields.io/badge/C%2B%2B-20-00599C)
+![Target ISA](https://img.shields.io/badge/host%20ISA-AVX1%20%2B%20SSE4.2-green)
+
+**Language:** English | [Português (Brasil)](README.pt-BR.md)
+
 **UltraFX Reborn** is a native Windows x64 (`PE32+`) static PE section patcher and runtime ISA emulator (`C++20`) that enables modern games compiled with **AVX2, FMA3, F16C, BMI1, BMI2, LZCNT, POPCNT, and MOVBE** to run on legacy **AVX1 / SSE4.2** processors (such as **Intel Sandy Bridge / Ivy Bridge** and **AMD FX**).
 
 ---
@@ -41,7 +48,7 @@ UltraFX Reborn combines a lightweight Dear ImGui + Direct3D 11 desktop frontend 
 5. **Runtime Execution (`ufr_runtime.dll`)**:
    - **Eager Patching**: Walks `.pdata` runtime functions on startup and monitors `LdrRegisterDllNotification` for newly loaded local DLLs (skipping modules matched by `[ExcludeDLLs]`).
    - **Hot-Patching**: Replaces emulated sites (`>= 5` bytes, or `2..4` bytes via `JMP rel8` to `0xCC` caves / neighbor relocation) with native AVX1/GPR stubs or direct XSTATE generic dispatchers.
-   - **Real-Time Audio Thread Protection (`AudioProtect`, v2.8)**: The hot path (`JMP rel32` stubs and the generic thunk) makes **zero** syscalls. On the cold `#UD` path, threads classified as audio (`HIGHEST`/`TIME_CRITICAL`/MMCSS, cached per thread) skip `SwitchToThread()`/`Sleep()`/locks/`VirtualProtect`: the site is queued lock-free and a background patcher thread installs the stub. Threads that *start* at `ABOVE_NORMAL`/`HIGHEST` are raised to `TIME_CRITICAL` once in `DLL_THREAD_ATTACH`; threads that raise their own priority later are not boosted. The watchdog never suspends audio threads.
+   - **Real-Time Audio Thread Protection (`AudioProtect`, v2.8)**: The hot path (`JMP rel32` stubs and the generic thunk) makes **zero** syscalls. On the cold `#UD` path, threads classified as audio (`HIGHEST`/`TIME_CRITICAL`/MMCSS, cached per thread) skip `SwitchToThread()`/`Sleep()`/locks/`VirtualProtect`: the site is queued lock-free and a background patcher thread installs the stub. Threads that _start_ at `ABOVE_NORMAL`/`HIGHEST` are raised to `TIME_CRITICAL` once in `DLL_THREAD_ATTACH`; threads that raise their own priority later are not boosted. The watchdog never suspends audio threads.
 
 ---
 
@@ -105,27 +112,27 @@ D3D12Core.dll=1
 d3d12SDKLayers.dll=1
 ```
 
-| Key / Section | Default | Description |
-|---|---|---|
-| `AVX2`, `F16C`, `FMA`, `BMI1`, `BMI2`, `LZCNT`, `MOVBE`, `CPUID` | `1` | Enables emulation / spoofing for each ISA group. |
-| `HotPatch` | `1` | Patches emulated sites with `JMP` to native or generic stubs instead of taking a kernel exception per execution. |
-| `NativeFma` | `1` | Lowers packed FMA3 to native AVX1 `vmul + vadd` in hot-patch stubs (high throughput, double rounding). |
-| `RelocateShort` | `1` | Relocates neighboring instructions for `2..4`-byte sites that lack a nearby `0xCC` cave. |
-| `Eager` | `1` | Pre-patches `.pdata` functions at module load and via `LdrRegisterDllNotification`. |
-| `AudioProtect` | `1` | Enables zero-yield, lock-free `MMCSS` / `THREAD_PRIORITY_HIGHEST` audio thread protection in `ufr_runtime.dll`. |
-| `Log` | `1` | Writes initialization, eager-patch, and periodic 5 s/30 s hotspot telemetry to `ufr_runtime.log`. |
-| `[ExcludeDLLs]` | Listed above | Wildcard (`*`, `?`) DLL filenames skipped by GUI auto-selection and runtime eager-patching (`=0` re-enables patching). |
+| Key / Section                                                    | Default      | Description                                                                                                            |
+| ---------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `AVX2`, `F16C`, `FMA`, `BMI1`, `BMI2`, `LZCNT`, `MOVBE`, `CPUID` | `1`          | Enables emulation / spoofing for each ISA group.                                                                       |
+| `HotPatch`                                                       | `1`          | Patches emulated sites with `JMP` to native or generic stubs instead of taking a kernel exception per execution.       |
+| `NativeFma`                                                      | `1`          | Lowers packed FMA3 to native AVX1 `vmul + vadd` in hot-patch stubs (high throughput, double rounding).                 |
+| `RelocateShort`                                                  | `1`          | Relocates neighboring instructions for `2..4`-byte sites that lack a nearby `0xCC` cave.                               |
+| `Eager`                                                          | `1`          | Pre-patches `.pdata` functions at module load and via `LdrRegisterDllNotification`.                                    |
+| `AudioProtect`                                                   | `1`          | Enables zero-yield, lock-free `MMCSS` / `THREAD_PRIORITY_HIGHEST` audio thread protection in `ufr_runtime.dll`.        |
+| `Log`                                                            | `1`          | Writes initialization, eager-patch, and periodic 5 s/30 s hotspot telemetry to `ufr_runtime.log`.                      |
+| `[ExcludeDLLs]`                                                  | Listed above | Wildcard (`*`, `?`) DLL filenames skipped by GUI auto-selection and runtime eager-patching (`=0` re-enables patching). |
 
 ---
 
 ## Verified Benchmark
 
-| Field | Verified Result |
-|---|---|
-| **Title** | `CONTROL Resonant` (`CONTROLResonant.exe`) |
-| **Processor** | Intel Core i7-2600 @ 3.40 GHz (Sandy Bridge — native `AVX1 + SSE4.2`, emulating `AVX2/F16C/FMA3/BMI1/BMI2/LZCNT`) |
-| **Settings** | 1080p, Med/Low preset, AMD FSR Quality + Frame Generation |
-| **Performance** | **~85 FPS average** (measured on v2.6; v2.8 restores the v2.6 hot path, not yet re-measured) |
+| Field                    | Verified Result                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Title**                | `CONTROL Resonant` (`CONTROLResonant.exe`)                                                                                                                                                                                                                                                                                        |
+| **Processor**            | Intel Core i7-2600 @ 3.40 GHz (Sandy Bridge — native `AVX1 + SSE4.2`, emulating `AVX2/F16C/FMA3/BMI1/BMI2/LZCNT`)                                                                                                                                                                                                                 |
+| **Settings**             | 1080p, Med/Low preset, AMD FSR Quality + Frame Generation                                                                                                                                                                                                                                                                         |
+| **Performance**          | **~85 FPS average** (measured on v2.6; v2.8 restores the v2.6 hot path, not yet re-measured)                                                                                                                                                                                                                                      |
 | **Audio Quality (v2.8)** | **Unverified in-game.** v2.7 reported clean audio but that was not confirmed; v2.8 removes the v2.7 hot-path syscalls and adds non-blocking audio-thread handling (see `CHANGELOG.md`). Signed DLLs (`nvngx_dlss*.dll`, `amd_fidelityfx_*.dll`, `D3D12Core.dll`) and `MediaDecoders.WindowsDesktop.dll` stay excluded by default. |
 
 ---
@@ -150,12 +157,12 @@ cmake --build build --config Release
 
 Build outputs in `build-mingw/bin/Release/` (or `build/bin/Release/`):
 
-| Artifact | Purpose |
-|---|---|
-| `UltraFXReborn.exe` | Desktop GUI patcher (Dear ImGui + D3D11) |
-| `ufr_runtime.dll` | In-process VEH / hot-patch / AVX1+SSE4.2 runtime (must remain next to `UltraFXReborn.exe`) |
-| `ufr_proxy_version.dll` | Loader-safe `version.dll` proxy |
-| `ufr_selftest.exe` | Isolated emulation, exclusion, MMCSS, and end-to-end patcher test suite |
+| Artifact                | Purpose                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `UltraFXReborn.exe`     | Desktop GUI patcher (Dear ImGui + D3D11)                                                   |
+| `ufr_runtime.dll`       | In-process VEH / hot-patch / AVX1+SSE4.2 runtime (must remain next to `UltraFXReborn.exe`) |
+| `ufr_proxy_version.dll` | Loader-safe `version.dll` proxy                                                            |
+| `ufr_selftest.exe`      | Isolated emulation, exclusion, MMCSS, and end-to-end patcher test suite                    |
 
 ### Running Tests
 
